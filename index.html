@@ -289,9 +289,7 @@ loadPhoto('photo1', 'image1', 1440, true);
 const avatar = document.querySelector('.avatar');
 let secondPhoto;
 const loadSecond = () => secondPhoto || (secondPhoto = loadPhoto('photo2', 'image2', 1024, false));
-avatar.addEventListener('pointerenter', loadSecond, {once:true});
 avatar.addEventListener('focus', loadSecond, {once:true});
-avatar.addEventListener('click', loadSecond, {once:true});
 if(ME.spotify){ $('music').hidden = false; const f = document.createElement('iframe'); f.src = ME.spotify; f.title = 'Spotify playlist'; f.allow = 'encrypted-media'; $('player').append(f); }
 
 document.querySelectorAll('[data-chips]').forEach(el =>
@@ -339,44 +337,68 @@ go.setAttribute('aria-expanded','true');
 go.onclick = () => go.setAttribute('aria-expanded', card.classList.toggle('s2'));
 
 
-let flipping = false;
-avatar.onclick = async () => {
-  if(flipping) return;
-  flipping = true;
-  const turned = !avatar.classList.contains('turn');
-  const frame = avatar.querySelector('.flip');
+let desiredTurn = false, changing = false, hovering = false;
+async function updatePhoto(){
+  if(changing) return;
+  changing = true;
   let animation;
   try {
-    if(turned) {
-      avatar.setAttribute('aria-busy', 'true');
-      if(!await loadSecond()) return;
-      avatar.removeAttribute('aria-busy');
-    }
-    const changeFace = () => {
-      avatar.classList.toggle('turn', turned);
-      avatar.setAttribute('aria-pressed', String(turned));
-    };
-    if(!frame.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const frame = avatar.querySelector('.flip');
+    while(avatar.classList.contains('turn') !== desiredTurn) {
+      const turned = desiredTurn;
+      if(turned) {
+        avatar.setAttribute('aria-busy', 'true');
+        const loaded = await loadSecond();
+        avatar.removeAttribute('aria-busy');
+        if(!loaded) { desiredTurn = false; break; }
+        if(!desiredTurn) continue;
+      }
+      const changeFace = () => {
+        avatar.classList.toggle('turn', turned);
+        avatar.setAttribute('aria-pressed', String(turned));
+      };
+      if(!frame.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        changeFace();
+        continue;
+      }
+      animation = frame.animate(
+        [{transform:'rotateY(0deg)'},{transform:'rotateY(90deg)'}],
+        {duration:200, easing:'ease-in', fill:'forwards'}
+      );
+      await animation.finished;
       changeFace();
-      return;
+      animation.cancel();
+      animation = frame.animate(
+        [{transform:'rotateY(-90deg)'},{transform:'rotateY(0deg)'}],
+        {duration:200, easing:'ease-out', fill:'forwards'}
+      );
+      await animation.finished;
+      animation.cancel();
+      animation = null;
     }
-    animation = frame.animate(
-      [{transform:'rotateY(0deg)'},{transform:'rotateY(90deg)'}],
-      {duration:200, easing:'ease-in', fill:'forwards'}
-    );
-    await animation.finished;
-    changeFace();
-    animation.cancel();
-    animation = frame.animate(
-      [{transform:'rotateY(-90deg)'},{transform:'rotateY(0deg)'}],
-      {duration:200, easing:'ease-out', fill:'forwards'}
-    );
-    await animation.finished;
   } finally {
     if(animation) animation.cancel();
     avatar.removeAttribute('aria-busy');
-    flipping = false;
+    changing = false;
   }
+}
+function setPhoto(turned) {
+  desiredTurn = turned;
+  void updatePhoto();
+}
+avatar.addEventListener('pointerenter', e => {
+  if(e.pointerType !== 'mouse') return;
+  hovering = true;
+  setPhoto(true);
+});
+avatar.addEventListener('pointerleave', e => {
+  if(e.pointerType !== 'mouse' || !hovering) return;
+  hovering = false;
+  setPhoto(false);
+});
+avatar.onclick = e => {
+  if(e.detail && hovering) return;
+  setPhoto(!desiredTurn);
 };
 try { document.documentElement.dataset.theme = localStorage.getItem('theme') || ''; } catch {}
 $('theme').onclick = () => {
