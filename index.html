@@ -18,7 +18,7 @@ nav a.on{background:var(--accent);color:#1f1d1a}
 .page{display:none}
 .page.on{display:block;animation:in .5s ease}
 @keyframes in{from{opacity:0;filter:blur(6px);transform:translateY(10px)}}
-.avatar{width:128px;height:128px;margin:48px 0 20px;border:0;background:none;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.avatar{width:128px;height:128px;margin:48px 0 20px;perspective:600px;overflow:hidden;border:0;background:none;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .flip{display:block;position:relative;width:100%;height:100%;overflow:hidden;border-radius:inherit;isolation:isolate}
 
 .face{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:var(--card) center/cover;border:2px solid var(--accent);color:var(--accent);font:600 40px Georgia,serif}
@@ -270,7 +270,7 @@ function link(box, label, url){
 link('actions','Resume',ME.resume); link('actions','GitHub',ME.github); link('actions','LinkedIn',ME.linkedin);
 link('coding','LeetCode',ME.leetcode); link('coding','GeeksforGeeks',ME.geeksforgeeks);
 function loadPhoto(key, id, originalWidth, priority){
-  if(!ME[key]) return;
+  if(!ME[key]) return Promise.resolve(false);
   const face = $(id), photo = new Image();
   const stem = ME[key].replace(/\.jpeg$/i, '');
   photo.alt = '';
@@ -278,14 +278,17 @@ function loadPhoto(key, id, originalWidth, priority){
   photo.decoding = 'async';
   photo.sizes = '(max-width: 380px) 80px, (max-width: 600px) 96px, 128px';
   if(priority) photo.fetchPriority = 'high';
-  photo.onload = () => { face.textContent = ''; face.append(photo); };
-  photo.srcset = stem + '-256.jpeg 256w, ' + stem + '-512.jpeg 512w, ' + ME[key] + ' ' + originalWidth + 'w';
-  photo.src = ME[key];
+  return new Promise(resolve => {
+    photo.onload = () => { face.textContent = ''; face.append(photo); resolve(true); };
+    photo.onerror = () => resolve(false);
+    photo.srcset = stem + '-256.jpeg 256w, ' + stem + '-512.jpeg 512w, ' + ME[key] + ' ' + originalWidth + 'w';
+    photo.src = ME[key];
+  });
 }
 loadPhoto('photo1', 'image1', 1440, true);
 const avatar = document.querySelector('.avatar');
-let secondStarted = false;
-const loadSecond = () => { if(secondStarted) return; secondStarted = true; loadPhoto('photo2', 'image2', 1024, false); };
+let secondPhoto;
+const loadSecond = () => secondPhoto || (secondPhoto = loadPhoto('photo2', 'image2', 1024, false));
 avatar.addEventListener('pointerenter', loadSecond, {once:true});
 avatar.addEventListener('focus', loadSecond, {once:true});
 avatar.addEventListener('click', loadSecond, {once:true});
@@ -336,9 +339,44 @@ go.setAttribute('aria-expanded','true');
 go.onclick = () => go.setAttribute('aria-expanded', card.classList.toggle('s2'));
 
 
-avatar.onclick = e => {
-  const turned = e.currentTarget.classList.toggle('turn');
-  e.currentTarget.setAttribute('aria-pressed', String(turned));
+let flipping = false;
+avatar.onclick = async () => {
+  if(flipping) return;
+  flipping = true;
+  const turned = !avatar.classList.contains('turn');
+  const frame = avatar.querySelector('.flip');
+  let animation;
+  try {
+    if(turned) {
+      avatar.setAttribute('aria-busy', 'true');
+      if(!await loadSecond()) return;
+      avatar.removeAttribute('aria-busy');
+    }
+    const changeFace = () => {
+      avatar.classList.toggle('turn', turned);
+      avatar.setAttribute('aria-pressed', String(turned));
+    };
+    if(!frame.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      changeFace();
+      return;
+    }
+    animation = frame.animate(
+      [{transform:'rotateY(0deg)'},{transform:'rotateY(90deg)'}],
+      {duration:200, easing:'ease-in', fill:'forwards'}
+    );
+    await animation.finished;
+    changeFace();
+    animation.cancel();
+    animation = frame.animate(
+      [{transform:'rotateY(-90deg)'},{transform:'rotateY(0deg)'}],
+      {duration:200, easing:'ease-out', fill:'forwards'}
+    );
+    await animation.finished;
+  } finally {
+    if(animation) animation.cancel();
+    avatar.removeAttribute('aria-busy');
+    flipping = false;
+  }
 };
 try { document.documentElement.dataset.theme = localStorage.getItem('theme') || ''; } catch {}
 $('theme').onclick = () => {
