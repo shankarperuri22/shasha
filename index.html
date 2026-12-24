@@ -18,11 +18,11 @@ nav a.on{background:var(--accent);color:#1f1d1a}
 .page{display:none}
 .page.on{display:block;animation:in .5s ease}
 @keyframes in{from{opacity:0;filter:blur(6px);transform:translateY(10px)}}
-.avatar{width:128px;height:128px;margin:48px 0 20px;perspective:600px;border:0;background:none;cursor:pointer}
-.flip{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .7s}
-.avatar.turn .flip{transform:rotateY(180deg)}
-.face{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;backface-visibility:hidden;background:var(--card) center/cover;border:2px solid var(--accent);color:var(--accent);font:600 40px Georgia,serif}
-.face+.face{transform:rotateY(180deg)}
+.avatar{width:128px;height:128px;margin:48px 0 20px;border:0;background:none;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.flip{display:block;position:relative;width:100%;height:100%;overflow:hidden;border-radius:inherit;isolation:isolate}
+
+.face{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:var(--card) center/cover;border:2px solid var(--accent);color:var(--accent);font:600 40px Georgia,serif}
+.face+.face{display:none}.avatar.turn .face:first-child{display:none}.avatar.turn .face+.face{display:grid}
 h1{font-size:clamp(1.8rem,5vw,2.5rem);margin-bottom:14px}
 h2{font-size:1.5rem;margin:56px 0 18px}
 h3{font-size:1.2rem}
@@ -36,7 +36,7 @@ h3{font-size:1.2rem}
 .socials a{display:grid;place-items:center;width:60px;height:60px;border:1px solid var(--line);border-radius:50%;background:var(--bg);transition:transform .2s,border-color .2s}
 .socials a:hover{transform:translateY(-3px);border-color:var(--accent)}
 .socials svg{width:24px;height:24px}
-.face img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.face img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit;pointer-events:none;user-select:none}
 .card{display:block;margin-bottom:16px;padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
 .card ul{margin:10px 0 0 18px;color:var(--muted)}
 .row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -47,7 +47,7 @@ footer{margin-top:72px;text-align:center;padding-bottom:0;color:var(--muted);ove
 .big:hover{color:var(--accent)}
 .pcard{display:flex;align-items:center;margin:48px 0 24px;min-height:176px}
 .pcard .avatar{flex:none;width:128px;height:128px;margin:0;z-index:1;padding:0}
-.pcard .face{border-radius:28px}
+.pcard .avatar,.pcard .face{border-radius:28px}
 .info{overflow:hidden;max-width:0;opacity:0;margin-left:-24px;padding:20px 0;border-radius:24px;background:var(--card);border:1px solid var(--line);white-space:nowrap;transition:max-width .8s cubic-bezier(.22,1,.36,1),opacity .4s,padding .8s}
 .s1 .info{max-width:600px;opacity:1;padding:20px 20px 20px 44px;flex:1}
 .info h1{font-size:clamp(1.3rem,4.5vw,2.2rem);margin:0}
@@ -108,13 +108,13 @@ nav a,nav button{display:inline-flex;align-items:center;justify-content:center;w
 .big{line-height:1.15}
 #msg::backdrop{backdrop-filter:none}
 @keyframes in{from{opacity:0;transform:translateY(6px)}}
-@media(hover:hover) and (pointer:fine){.avatar:hover .flip{transform:rotateY(180deg)}}
+
 @media(max-width:600px){
   nav{top:6px;margin:8px auto;padding:4px;gap:2px}
   nav a,nav button{padding:5px 8px;font-size:14px}
   .pcard{margin:28px 0 20px;min-height:116px}
   .pcard .avatar{width:96px;height:96px}
-  .pcard .face{border-radius:22px}
+  .pcard .avatar,.pcard .face{border-radius:22px}
   .s1 .info{padding:14px 12px 14px 32px;margin-left:-18px}
   .head{gap:6px}
   .info h1{font-size:clamp(1.25rem,5vw,1.8rem)}
@@ -132,7 +132,7 @@ nav a,nav button{display:inline-flex;align-items:center;justify-content:center;w
   nav a,nav button{padding:4px 6px;font-size:13px}
   .pcard .avatar{width:80px;height:80px}
   .s1 .info{padding:12px 8px 12px 24px;margin-left:-12px}
-  .pcard .face{border-radius:18px}
+  .pcard .avatar,.pcard .face{border-radius:18px}
   .go{width:34px;height:36px}
 }
 @media(prefers-reduced-motion:reduce){
@@ -149,7 +149,7 @@ nav a,nav button{display:inline-flex;align-items:center;justify-content:center;w
 <main class="wrap">
 <div class="page" id="home">
   <div class="pcard" id="pcard">
-  <button class="avatar" aria-label="Flip photo"><span class="flip"><span class="face" id="image1">SP</span><span class="face" id="image2">{ }</span></span></button>
+  <button class="avatar" aria-label="Switch profile photo" aria-pressed="false"><span class="flip"><span class="face" id="image1">SP</span><span class="face" id="image2">{ }</span></span></button>
     <div class="info">
       <div class="head"><div><h1>Shankar Peruri</h1><p>Data Engineer</p></div><button class="go" aria-label="Show contact details" aria-expanded="false">›</button></div>
       <div class="more"><div><a href="mailto:shankarperuri22@gmail.com">✉ shankarperuri22@gmail.com</a><a href="tel:+919063050153">✆ +91 9063050153</a><span class="muted">⌖ Hyderabad, Telangana</span></div></div>
@@ -274,6 +274,7 @@ function loadPhoto(key, id, originalWidth, priority){
   const face = $(id), photo = new Image();
   const stem = ME[key].replace(/\.jpeg$/i, '');
   photo.alt = '';
+  photo.draggable = false;
   photo.decoding = 'async';
   photo.sizes = '(max-width: 380px) 80px, (max-width: 600px) 96px, 128px';
   if(priority) photo.fetchPriority = 'high';
@@ -336,7 +337,8 @@ go.onclick = () => go.setAttribute('aria-expanded', card.classList.toggle('s2'))
 
 
 avatar.onclick = e => {
-  e.currentTarget.classList.toggle('turn');
+  const turned = e.currentTarget.classList.toggle('turn');
+  e.currentTarget.setAttribute('aria-pressed', String(turned));
 };
 try { document.documentElement.dataset.theme = localStorage.getItem('theme') || ''; } catch {}
 $('theme').onclick = () => {
