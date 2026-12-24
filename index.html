@@ -305,7 +305,18 @@ function route(){
   document.querySelector('.walk').hidden = page === 'home';
   scrollTo(0,0);
 }
-addEventListener('hashchange', route); route();
+// Handle internal links without the browser jumping to a hidden section.
+try { history.scrollRestoration = 'manual'; } catch {}
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]');
+  if(!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  if(location.hash !== a.hash) history.pushState(null, '', a.hash);
+  route();
+});
+addEventListener('hashchange', route);
+route();
+addEventListener('load', () => scrollTo(0, 0), {once:true});
 
 const pal = document.querySelector('.pal'), stroll = document.querySelector('.stroll');
 const acts = ['walking','greeting','walking','sitting','sleeping'];
